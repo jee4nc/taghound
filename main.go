@@ -12,8 +12,8 @@ import (
 	"strings"
 )
 
-// ANSI colors
-const (
+// ANSI styles, cleared at startup for plain output.
+var (
 	Reset   = "\033[0m"
 	Bold    = "\033[1m"
 	Red     = "\033[31m"
@@ -89,6 +89,10 @@ type Config struct {
 // --- Main ---
 
 func main() {
+	if !colorEnabled(stdoutIsTerminal(os.Stdout), os.Getenv("NO_COLOR")) {
+		Reset, Bold, Red, Green, Yellow, Blue, Magenta, Cyan, White, Gray =
+			"", "", "", "", "", "", "", "", "", ""
+	}
 	args := os.Args[1:]
 	var dirtyMode bool
 	var profileOverride string

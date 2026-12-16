@@ -84,6 +84,9 @@ taghound deploys
 taghound --version
 ```
 
+TagHound uses colors when standard output is a terminal. Piped and redirected
+output is plain, and setting `NO_COLOR=1` disables colors in a terminal too.
+
 ## Example output
 
 ```
