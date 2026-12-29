@@ -335,3 +335,39 @@ func TestReleaseInfoSource(t *testing.T) {
 		t.Errorf("Source = %q, want \"tag\"", ri2.Source)
 	}
 }
+
+func TestTrackerNoFetch(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	t.Setenv("HOME", dir)
+	t.Setenv("USERPROFILE", dir)
+
+	git := func(args ...string) string {
+		t.Helper()
+		out, err := gitOutput(args...)
+		if err != nil {
+			t.Fatalf("git %v: %v", args, err)
+		}
+		return out
+	}
+	git("init", "origin")
+	git("-C", "origin", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+		"commit", "--allow-empty", "-m", "initial")
+	git("-C", "origin", "tag", "v1.0.0")
+	git("clone", "origin", "checkout")
+	git("-C", "origin", "tag", "v1.0.1")
+	t.Chdir(filepath.Join(dir, "checkout"))
+
+	if err := runTracker("default", true, true); err != nil {
+		t.Fatal(err)
+	}
+	if tags := git("tag", "--list"); tags != "v1.0.0" {
+		t.Fatalf("expected only the cached tag, got %q", tags)
+	}
+	if err := runTracker("default", true, false); err != nil {
+		t.Fatal(err)
+	}
+	if tags := git("tag", "--list", "v1.0.1"); tags != "v1.0.1" {
+		t.Fatal("default tracking did not fetch the new tag")
+	}
+}

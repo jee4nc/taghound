@@ -90,7 +90,7 @@ type Config struct {
 
 func main() {
 	args := os.Args[1:]
-	var dirtyMode bool
+	var dirtyMode, noFetch bool
 	var profileOverride string
 	var positional []string
 
@@ -104,6 +104,8 @@ func main() {
 			return
 		case "-d", "--dirty":
 			dirtyMode = true
+		case "-n", "--no-fetch":
+			noFetch = true
 		case "--profile":
 			if i+1 >= len(args) {
 				fatal("--profile requires a profile name")
@@ -116,6 +118,9 @@ func main() {
 	}
 
 	if len(positional) > 0 {
+		if noFetch {
+			fatal("--no-fetch is only available when listing releases")
+		}
 		switch positional[0] {
 		case "config":
 			if err := handleConfig(positional[1:]); err != nil {
@@ -131,7 +136,7 @@ func main() {
 		fatal(fmt.Sprintf("unknown command: '%s'. Run 'taghound -h' for options", positional[0]))
 	}
 
-	if err := runTracker(profileOverride, dirtyMode); err != nil {
+	if err := runTracker(profileOverride, dirtyMode, noFetch); err != nil {
 		fatal(err.Error())
 	}
 }
@@ -166,6 +171,7 @@ func printUsage() {
   -h, --help                     Show this help
   -v, --version                  Show version
   -d, --dirty                    Show only tags without a matching branch
+  -n, --no-fetch                 List releases using local tags and cached remote branches
   --profile <name>               Use a temporary profile (does not change active)
 
 %sExamples:%s
@@ -497,7 +503,7 @@ func resolveProfile(profileOverride string) (Profile, error) {
 
 // --- Tracker ---
 
-func runTracker(profileOverride string, dirtyMode bool) error {
+func runTracker(profileOverride string, dirtyMode, noFetch bool) error {
 	if err := gitCheck(); err != nil {
 		return fmt.Errorf("not inside a Git repository")
 	}
@@ -510,9 +516,11 @@ func runTracker(profileOverride string, dirtyMode bool) error {
 	tagRe := buildTagRegex(profile.TagPrefix)
 	tagGlob := buildTagSearchGlob(profile.TagPrefix)
 
-	info("Syncing with remote...")
-	if err := gitFetch(); err != nil {
-		warn("Could not fetch from remote: " + err.Error())
+	if !noFetch {
+		info("Syncing with remote...")
+		if err := gitFetch(); err != nil {
+			warn("Could not fetch from remote: " + err.Error())
+		}
 	}
 
 	branches := findReleaseBranches(branchRe)

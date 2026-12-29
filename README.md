@@ -11,7 +11,7 @@ A fast CLI tool that tracks Git releases by reading **branches** and **tags** wi
 ## What it does
 
 1. Verifies you're inside a Git repository
-2. Syncs tags and branches from the remote (`git fetch --tags --prune`)
+2. Syncs tags and branches from the remote (`git fetch --tags --prune`) unless `--no-fetch` is set
 3. Finds remote **branches** matching your configured prefix (e.g. `release-1.0`)
 4. Finds **tags** matching your configured prefix (e.g. `v1.0.0`)
 5. Parses and sorts everything by semver (major.minor.patch)
@@ -76,6 +76,11 @@ taghound
 
 # Show only orphan tags (tags without a matching branch)
 taghound --dirty    # or: taghound -d
+
+# Skip the fetch and use the tags and remote-tracking branches already on disk.
+# These can be stale. This option is for the release tracker, not deploys.
+taghound --no-fetch  # or: taghound -n
+taghound -n --dirty
 
 # Show what is deployed per country (Bitbucket Pipelines)
 taghound deploys
